@@ -1,0 +1,16 @@
+# Copy to config/config.yaml for local experiments.
+# Thresholds are examples only and must be calibrated with benign fixtures.
+mode: alert-only
+policy:
+  alert_threshold: 2
+  block_threshold: 5
+detectors:
+  enabled:
+    - port_scan
+    - ssh
+    - brute_force
+    - sqli
+    - denial_of_service
+    - syn
+    - dns_tls
+

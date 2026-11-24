@@ -1,0 +1,2 @@
+"""Composable NIDS pipeline."""
+

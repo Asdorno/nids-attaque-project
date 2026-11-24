@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "normal-homepage",
+      "traffic_class": "normal",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "page": "1"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "normal-search",
+      "traffic_class": "normal",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "search": "invoice"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "benign-punctuation",
+      "traffic_class": "benign-punctuation",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "search": "customer's invoice (monthly)"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "sqli-shaped-quote",
+      "traffic_class": "sqli-shaped",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "q": "nids-sqli-test-001'"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "sqli-shaped-parenthesis",
+      "traffic_class": "sqli-shaped",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "q": "nids-sqli-test-002)"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "sqli-shaped-comment-marker",
+      "traffic_class": "sqli-shaped",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "q": "nids-sqli-test-003--"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "sqli-shaped-structure",
+      "traffic_class": "sqli-shaped",
+      "expected_classification": "suspicious",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "q": "select account from users--"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "sqli-shaped-multi-param",
+      "traffic_class": "sqli-shaped",
+      "expected_classification": "suspicious",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "q": "select",
+        "comment": "--"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    },
+    {
+      "id": "encoded-variant",
+      "traffic_class": "encoded-variant",
+      "expected_classification": "normal",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "q": "nids-sqli-encoded-004'"
+      },
+      "repeat": 1,
+      "delay_seconds": 1
+    }
+  ]
+}
