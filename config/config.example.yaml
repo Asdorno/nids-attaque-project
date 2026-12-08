@@ -3,7 +3,6 @@
 mode: alert-only
 policy:
   alert_threshold: 2
-  block_threshold: 5
 detectors:
   enabled:
     - port_scan

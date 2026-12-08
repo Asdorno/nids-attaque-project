@@ -1,0 +1,21 @@
+[Unit]
+Description=University NIDS Scapy alert-only HTTP detector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asdorno
+Group=asdorno
+WorkingDirectory=/home/users/asdorno/nids-attaque-project
+ExecStart=/home/users/asdorno/nids-attaque-project/.venv/bin/python -m nids.run_scapy_sqli --interface eth0 --filter "tcp port 80" --output /home/users/asdorno/nids-attaque-project/results/live-scapy-alert.jsonl
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+
+[Install]
+WantedBy=multi-user.target
+

@@ -14,5 +14,7 @@ apostrophes or parentheses. The initial scorer looks for combinations of
 independent structural signals and remains alert-only while thresholds are
 being calibrated.
 
-Pull requests should state whether the change affects detection only, scoring, or enforcement. Enforcement changes require explicit review by the team because they can block legitimate traffic.
+Pull requests should state whether the change affects detection, scoring, or
+metrics. Blocking and other enforcement behavior are out of scope for this
+project.
 

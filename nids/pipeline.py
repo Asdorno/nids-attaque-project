@@ -1,7 +1,7 @@
 """Minimal detector orchestration skeleton.
 
 This module intentionally has no network capture or blocking side effects.
-Those concerns belong to adapters and the future enforcement layer.
+The project is alert-only.
 """
 
 from __future__ import annotations
@@ -25,9 +25,8 @@ def evaluate(
     detectors: Iterable[Detector],
     *,
     alert_threshold: float = 2.0,
-    block_threshold: float = 5.0,
 ) -> Decision:
-    """Combine detector findings without performing enforcement."""
+    """Combine detector findings into an alert-only decision."""
 
     findings = tuple(
         finding
@@ -36,10 +35,7 @@ def evaluate(
     )
     score = max((finding.score for finding in findings), default=0.0)
 
-    if score >= block_threshold:
-        action = "block"
-        classification = "suspicious"
-    elif score >= alert_threshold:
+    if score >= alert_threshold:
         action = "alert"
         classification = "suspicious"
     else:

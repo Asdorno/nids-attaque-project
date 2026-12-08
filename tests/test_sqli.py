@@ -60,7 +60,6 @@ class SQLiDetectorTests(unittest.TestCase):
             event({"q": "select account from users--"}),
             [self.detector],
             alert_threshold=2.0,
-            block_threshold=10.0,
         )
         self.assertEqual(decision.action, "alert")
         self.assertEqual(decision.classification, "suspicious")

@@ -1,6 +1,6 @@
 # University NIDS project
 
-Collaborative university project for generating controlled lab traffic, detecting suspicious activity, and evaluating blocking decisions around a T-Pot environment.
+Collaborative university project for generating controlled lab traffic and detecting suspicious activity around a T-Pot environment.
 
 ## Project structure
 
@@ -20,10 +20,10 @@ The intended data flow is:
 ```text
 traffic source -> capture/adapter -> normalized event -> detectors
                                                      -> decision engine
-                                                     -> alert/log or enforcement
+                                                     -> alert/log
 ```
 
-Detection and enforcement are deliberately separate. The first milestone is alert-only operation. Blocking should only be enabled after measuring false positives against the benign scenarios.
+Detection and enforcement are deliberately separate. This project is alert-only: the NIDS reports suspicious traffic but never blocks, drops, or rate-limits packets.
 
 ## Threat ownership
 
@@ -51,7 +51,7 @@ Every detector contribution should include:
 4. documented features, thresholds, and known false positives;
 5. an example output using the shared result format.
 
-Do not let individual detectors block traffic directly. They return findings; the central decision engine chooses `allow`, `alert`, or `block`.
+Do not let individual detectors block traffic directly. They return findings; the central decision engine chooses `allow` or `alert`.
 
 ## Current status
 
@@ -59,7 +59,8 @@ Do not let individual detectors block traffic directly. They return findings; th
 - The shared NIDS contracts and pipeline skeleton are being introduced.
 - Scapy is the required packet-capture library; its adapter is in `nids/adapters/`.
 - `python -m nids.run_scapy_sqli` connects Scapy capture to the SQLi scorer.
+- `deploy/nids-scapy-alert.service` provides a narrowly scoped VPS service for live alert-only capture.
 - The SQL injection detector is not yet implemented.
-- T-Pot is currently used as an observation target; a future reverse proxy or firewall enforcement layer must sit before it to demonstrate blocking.
+- T-Pot is currently used as an observation target; traffic blocking is outside this project’s NIDS scope.
 
 See `docs/architecture.md` and `docs/contributing-detector.md` before adding a detector.

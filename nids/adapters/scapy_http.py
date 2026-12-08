@@ -1,7 +1,7 @@
 """Convert Scapy HTTP packets into shared TrafficEvent objects.
 
 The adapter supports offline PCAP analysis and live capture. It has no
-enforcement side effects; callers decide what to do with the event.
+blocking or other enforcement side effects.
 """
 
 from __future__ import annotations
