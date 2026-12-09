@@ -18,9 +18,30 @@ from nids.pipeline import evaluate
 def send_to_logstash(url: str, result: dict) -> None:
     """Best-effort delivery; local alert logging remains authoritative."""
 
+    event = result["event"]
+    # T-Pot already maps the top-level "event" field as text.
+    # Use fixed fields so arbitrary request headers and query keys aren't indexed.
+    document = {
+        "nids_source": result["nids_source"],
+        "nids": {
+            "action": result["action"],
+            "classification": result["classification"],
+            "score": result["score"],
+            "detectors": [finding["detector"] for finding in result["findings"]],
+            "reasons": sorted({
+                reason for finding in result["findings"] for reason in finding["reasons"]
+            }),
+            "capture_timestamp": event["timestamp"],
+            "source_ip": event["source_ip"],
+            "destination_ip": event["destination_ip"],
+            "destination_port": event["destination_port"],
+            "method": event["method"],
+            "path": event["path"],
+        },
+    }
     request = Request(
         url,
-        data=json.dumps(result).encode("utf-8"),
+        data=json.dumps(document).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
