@@ -1,0 +1,21 @@
+[Unit]
+Description=Send NIDS alert digest over SMTP TLS
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=asdorno
+Group=asdorno
+WorkingDirectory=/home/users/asdorno/nids-attaque-project
+StateDirectory=nids-email
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+EnvironmentFile=/etc/nids-email/settings
+LoadCredential=smtp-password:/etc/nids-email/smtp-password
+ExecStart=/home/users/asdorno/nids-attaque-project/.venv/bin/python -m nids.email_digest --log results/live-scapy-alert.jsonl --cursor /var/lib/nids-email/cursor.json --start-at-end
+TimeoutStartSec=90

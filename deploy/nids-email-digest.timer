@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new NIDS alerts every five minutes
+
+[Timer]
+OnActiveSec=1min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target
