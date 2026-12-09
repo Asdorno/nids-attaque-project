@@ -25,6 +25,18 @@ class SQLiDetectorTests(unittest.TestCase):
     def test_normal_search_has_no_finding(self):
         self.assertIsNone(self.detector.analyze(event({"search": "invoice"})))
 
+    def test_keyword_with_benign_punctuation_does_not_raise_alert(self):
+        searches = (
+            "Select a customer's invoice",
+            "Select a customer%27s invoice",
+            "Select an invoice (monthly)",
+        )
+        for search in searches:
+            with self.subTest(search=search):
+                decision = evaluate(event({"search": search}), [self.detector])
+                self.assertEqual(decision.action, "allow")
+                self.assertEqual(decision.classification, "normal")
+
     def test_benign_punctuation_stays_below_suspicious_threshold(self):
         finding = self.detector.analyze(
             event({"search": "customer's invoice (monthly)"})
@@ -50,10 +62,10 @@ class SQLiDetectorTests(unittest.TestCase):
         self.assertIn("keyword_plus_structure", finding.reasons)
 
     def test_combined_signals_across_parameters_are_suspicious(self):
-        finding = self.detector.analyze(event({"q": "select", "comment": "--"}))
-        self.assertIsNotNone(finding)
-        self.assertEqual(finding.classification, "suspicious")
-        self.assertIn("keyword_plus_structure", finding.reasons)
+        decision = evaluate(event({"q": "select", "comment": "--"}), [self.detector])
+        self.assertEqual(decision.action, "alert")
+        self.assertEqual(decision.classification, "suspicious")
+        self.assertIn("keyword_plus_structure", decision.findings[0].reasons)
 
     def test_pipeline_alerts_but_does_not_block_at_default_alert_threshold(self):
         decision = evaluate(

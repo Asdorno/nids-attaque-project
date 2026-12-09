@@ -94,15 +94,14 @@ class SQLiDetector(Detector):
         if not matched_rules:
             return None
 
-        score = sum(matched_rules.values())
-        # A combination is more meaningful than isolated punctuation. This
-        # rewards independent evidence without counting the same rule twice.
-        if "sql_keyword" in matched_rules and (
-            "comment_marker" in matched_rules
-            or "unexpected_query_punctuation" in matched_rules
-        ):
-            score += 2.0
+        if "sql_keyword" in matched_rules and "comment_marker" in matched_rules:
             matched_rules["keyword_plus_structure"] = 2.0
+
+        score = sum(matched_rules.values())
+        # Weak signals remain visible in findings and stay below the default
+        # pipeline alert threshold even when several appear together.
+        if not {"keyword_plus_structure", "boolean_operator_after_quote"} & matched_rules.keys():
+            score = min(score, 1.0)
 
         classification = (
             "suspicious" if score >= self.suspicious_threshold else "normal"
