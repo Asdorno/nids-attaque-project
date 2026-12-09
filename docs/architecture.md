@@ -26,6 +26,9 @@ python -m nids.run_scapy_sqli
     → TrafficEvent
     → SQLiDetector
     → JSONL decision output
+    → optional Logstash HTTP input
+    → existing T-Pot `logstash-*` index
+    → Kibana
 ```
 
 ## Why one repository and one pipeline?

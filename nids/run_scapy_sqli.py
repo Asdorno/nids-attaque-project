@@ -5,11 +5,31 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 from pathlib import Path
 
 from detectors.sqli import SQLiDetector
 from nids.adapters.scapy_http import _event_json, capture
 from nids.pipeline import evaluate
+
+
+def send_to_logstash(url: str, result: dict) -> None:
+    """Best-effort delivery; local alert logging remains authoritative."""
+
+    request = Request(
+        url,
+        data=json.dumps(result).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=5) as response:
+            if response.status >= 300:
+                raise RuntimeError(f"Logstash returned HTTP {response.status}")
+    except (OSError, URLError, RuntimeError) as error:
+        print(f"dashboard delivery failed: {error}", file=sys.stderr, flush=True)
 
 
 def main() -> int:
@@ -21,6 +41,10 @@ def main() -> int:
     parser.add_argument("--count", type=int, default=0)
     parser.add_argument("--timeout", type=int)
     parser.add_argument("--output", type=Path, help="Optional JSONL decision output")
+    parser.add_argument(
+        "--logstash-url",
+        help="Optional Logstash HTTP input URL, e.g. http://127.0.0.1:64305",
+    )
     args = parser.parse_args()
 
     detector = SQLiDetector()
@@ -29,6 +53,7 @@ def main() -> int:
     def handle(event) -> None:
         decision = evaluate(event, [detector])
         result = {
+            "nids_source": "university-nids",
             "event": _event_json(event),
             "action": decision.action,
             "score": decision.score,
@@ -48,6 +73,8 @@ def main() -> int:
         if output_file:
             output_file.write(line + "\n")
             output_file.flush()
+        if args.logstash_url:
+            send_to_logstash(args.logstash_url, result)
 
     try:
         capture(

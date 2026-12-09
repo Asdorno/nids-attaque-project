@@ -2,7 +2,8 @@
 
 This service runs the Scapy HTTP detector as `asdorno`, not as root. It grants
 only `CAP_NET_RAW`, which is needed for packet capture. It does not access
-Docker and cannot block, drop, or rate-limit traffic.
+Docker and cannot block, drop, or rate-limit traffic. It also forwards each
+decision to T-Pot's existing local Logstash HTTP input on port `64305`.
 
 Install it on the VPS after pulling the repository:
 
@@ -38,4 +39,7 @@ sudo systemctl disable --now nids-scapy-alert.service
 If the service fails with a permission error from libpcap, do not add the user
 to the Docker group or grant broad passwordless sudo. Report the exact status
 and journal output first; we can adjust the narrowly scoped capture permission.
+
+The Logstash delivery is best-effort. The local JSONL file remains the
+authoritative evidence if Elasticsearch or Logstash is temporarily unavailable.
 
