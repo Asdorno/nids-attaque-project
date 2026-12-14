@@ -53,6 +53,23 @@ Every detector contribution should include:
 
 Do not let individual detectors block traffic directly. They return findings; the central decision engine chooses `allow` or `alert`.
 
+## Continuous integration
+
+GitHub Actions runs **Code quality** and **Tests** on pull requests and pushes
+to `main`, using Python 3.13. The quality job checks Python syntax and scenario
+JSON. The test job installs Scapy and runs the offline unit test suite.
+
+Run the same checks from the repository root with your virtual environment
+activated:
+
+```bash
+python -m pip install -r requirements.txt
+git ls-files -z -- '*.py' | xargs -0 python -m py_compile
+python -m json.tool attacks/scenarios.json > /dev/null
+python -c "import scapy"
+python -m unittest discover -s tests -v
+```
+
 ## Current status
 
 - The HTTP traffic generator and Tanner correlation tools are in `attacks/`.
