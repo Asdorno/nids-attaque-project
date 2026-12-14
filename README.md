@@ -2,6 +2,16 @@
 
 Collaborative university project for generating controlled lab traffic and detecting suspicious activity around a T-Pot environment.
 
+## Contributors
+
+| GitHub nickname | Name |
+|---|---|
+| `Asdorno` | FEDYSHCHEV Artem |
+| `FBI` | COUSIN Erin |
+| `Antoine` | LECOMTE Antoine |
+| `Mattieu` | MARECAILLES-HENAUT Mattieu |
+| `AxelBurgnies` | BURGNIES Axel |
+
 ## Project structure
 
 ```text
