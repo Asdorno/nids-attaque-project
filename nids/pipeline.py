@@ -43,4 +43,3 @@ def evaluate(
         classification = "normal"
 
     return Decision(action, score, classification, findings)
-

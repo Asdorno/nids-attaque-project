@@ -37,7 +37,11 @@ def expected_by_request(path: Path, run_id: str | None) -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tanner-report", type=Path, required=True)
-    parser.add_argument("--results", type=Path, help="Optional local generator JSONL for evaluation labels")
+    parser.add_argument(
+        "--results",
+        type=Path,
+        help="Optional local generator JSONL for evaluation labels",
+    )
     parser.add_argument("--run-id", help="Only evaluate records with this lab run ID")
     args = parser.parse_args()
 
@@ -61,26 +65,38 @@ def main() -> int:
 
     labelled = [item for item in decisions if item[2] is not None]
     if labelled:
-        confusion = Counter((expected, decision.classification) for _, decision, expected in labelled)
-        correct = sum(expected == decision.classification for _, decision, expected in labelled)
+        confusion = Counter(
+            (expected, decision.classification) for _, decision, expected in labelled
+        )
+        correct = sum(
+            expected == decision.classification for _, decision, expected in labelled
+        )
         print(f"labelled records: {len(labelled)}")
         print(f"correct classifications: {correct}/{len(labelled)}")
         print(f"confusion: {dict(confusion)}")
     print("\nper-request results:")
     for record, decision, expected in decisions:
-        print(json.dumps({
-            "timestamp": record.get("timestamp"),
-            "path": record.get("path"),
-            "action": decision.action,
-            "score": decision.score,
-            "classification": decision.classification,
-            "expected_classification": expected,
-            "reasons": [reason for finding in decision.findings for reason in finding.reasons],
-        }, sort_keys=True))
+        print(
+            json.dumps(
+                {
+                    "timestamp": record.get("timestamp"),
+                    "path": record.get("path"),
+                    "action": decision.action,
+                    "score": decision.score,
+                    "classification": decision.classification,
+                    "expected_classification": expected,
+                    "reasons": [
+                        reason
+                        for finding in decision.findings
+                        for reason in finding.reasons
+                    ],
+                },
+                sort_keys=True,
+            )
+        )
 
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

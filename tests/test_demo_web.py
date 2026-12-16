@@ -23,9 +23,14 @@ def serving(server):
 
 def api(origin, path, data=None, headers=None):
     body = json.dumps(data).encode() if data is not None else None
-    request = Request(origin + path, data=body, headers={
-        "Content-Type": "application/json", **(headers or {}),
-    })
+    request = Request(
+        origin + path,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            **(headers or {}),
+        },
+    )
     with urlopen(request, timeout=5) as response:
         return json.load(response)
 
@@ -40,14 +45,24 @@ class DemoWebTests(unittest.TestCase):
                 {"scenarios": ["sql"], "count": 2, "sql_types": ["error-based"]},
                 {"scenarios": ["http"], "target": "127.0.0.1/path", "count": 2},
                 {"scenarios": ["http"], "target": "localhost", "count": 2},
-                {"scenarios": ["http"], "target": "127.0.0.1", "count": 2, "duration": 0},
+                {
+                    "scenarios": ["http"],
+                    "target": "127.0.0.1",
+                    "count": 2,
+                    "duration": 0,
+                },
             ):
                 with self.subTest(data=data), self.assertRaises(HTTPError) as raised:
                     api(origin, "/api/live", data)
                 raised.exception.close()
                 self.assertEqual(raised.exception.code, 400)
             with self.assertRaises(HTTPError) as raised:
-                api(origin, "/api/live/stop", {}, headers={"Origin": "https://example.invalid"})
+                api(
+                    origin,
+                    "/api/live/stop",
+                    {},
+                    headers={"Origin": "https://example.invalid"},
+                )
             raised.exception.close()
             self.assertEqual(raised.exception.code, 403)
 
@@ -62,9 +77,11 @@ class DemoWebTests(unittest.TestCase):
                 self.reply(404)
 
             def do_POST(self):
-                documents.append(json.loads(
-                    self.rfile.read(int(self.headers["Content-Length"])),
-                ))
+                documents.append(
+                    json.loads(
+                        self.rfile.read(int(self.headers["Content-Length"])),
+                    )
+                )
                 received.set()
                 if respond.wait(3):
                     self.reply(200)
@@ -87,11 +104,17 @@ class DemoWebTests(unittest.TestCase):
         with serving(ThreadingHTTPServer(("127.0.0.1", 0), Lab)) as lab:
             with serving(build_server(0, Session(None, lab))) as origin:
                 try:
-                    api(origin, "/api/live", {
-                        "target": lab.removeprefix("http://"),
-                        "scenarios": ["http", "sql"], "count": 2, "duration": 1,
-                        "sql_types": ["error-based", "second-order"],
-                    })
+                    api(
+                        origin,
+                        "/api/live",
+                        {
+                            "target": lab.removeprefix("http://"),
+                            "scenarios": ["http", "sql"],
+                            "count": 2,
+                            "duration": 1,
+                            "sql_types": ["error-based", "second-order"],
+                        },
+                    )
                     self.assertTrue(received.wait(3))
                     pending = api(origin, "/api/live")["rows"][-1]
                     self.assertEqual(pending["method"], "POST")
@@ -102,8 +125,12 @@ class DemoWebTests(unittest.TestCase):
                 self.assertTrue(finished.wait(5))
                 result = api(origin, "/api/live")
         self.assertEqual(result["status"], "finished")
-        self.assertEqual([row["response"]["status"] for row in result["rows"]], [404, 200, 200])
-        for document, row, category in zip(documents, result["rows"][1:], ("error-based", "second-order"), strict=True):
+        self.assertEqual(
+            [row["response"]["status"] for row in result["rows"]], [404, 200, 200]
+        )
+        for document, row, category in zip(
+            documents, result["rows"][1:], ("error-based", "second-order"), strict=True
+        ):
             self.assertEqual(document["nids_source"], "university-nids")
             self.assertTrue(document["nids"]["synthetic"])
             self.assertEqual(document["nids"]["action"], "alert")

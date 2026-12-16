@@ -52,9 +52,7 @@ class SQLiDetectorTests(unittest.TestCase):
         self.assertEqual(finding.classification, "normal")
 
     def test_combined_structure_is_suspicious(self):
-        finding = self.detector.analyze(
-            event({"q": "select account from users--"})
-        )
+        finding = self.detector.analyze(event({"q": "select account from users--"}))
         self.assertIsNotNone(finding)
         self.assertEqual(finding.classification, "suspicious")
         self.assertIn("sql_keyword", finding.reasons)
@@ -79,4 +77,3 @@ class SQLiDetectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

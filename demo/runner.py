@@ -14,7 +14,9 @@ from nids.registry import new_detectors
 
 
 def load_scenarios() -> dict:
-    return json.loads(Path(__file__).with_name("scenarios.json").read_text(encoding="utf-8"))
+    return json.loads(
+        Path(__file__).with_name("scenarios.json").read_text(encoding="utf-8")
+    )
 
 
 def replay(scenario: dict, count: int, interval: float, *, stop=None) -> dict:
@@ -46,14 +48,16 @@ def replay(scenario: dict, count: int, interval: float, *, stop=None) -> dict:
         expected = fixture["expected"]
         if index + 1 == alert_index and index * interval < window:
             expected = "alert"
-        rows.append({
-            "sequence": index + 1,
-            "timestamp": timestamp.isoformat(),
-            "fixture_label": fixture.get("label"),
-            "expected": expected,
-            "decision": asdict(evaluate(event, detectors)),
-            "response": None,
-        })
+        rows.append(
+            {
+                "sequence": index + 1,
+                "timestamp": timestamp.isoformat(),
+                "fixture_label": fixture.get("label"),
+                "expected": expected,
+                "decision": asdict(evaluate(event, detectors)),
+                "response": None,
+            }
+        )
     return {"run_id": uuid4().hex, "source": scenario["source"], "rows": rows}
 
 

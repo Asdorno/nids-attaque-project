@@ -18,7 +18,9 @@ def read_jsonl(path: Path) -> Iterable[dict[str, Any]]:
             try:
                 event = json.loads(line)
             except json.JSONDecodeError as error:
-                raise ValueError(f"Invalid JSON on line {line_number} of {path}: {error}") from error
+                raise ValueError(
+                    f"Invalid JSON on line {line_number} of {path}: {error}"
+                ) from error
             if not isinstance(event, dict):
                 raise ValueError(f"Expected an object on line {line_number} of {path}")
             yield event
@@ -64,13 +66,19 @@ def tanner_detection(event: dict[str, Any]) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, required=True, help="Local runner JSONL file")
-    parser.add_argument("--tanner-report", type=Path, required=True, help="Copied Tanner JSONL report")
+    parser.add_argument(
+        "--results", type=Path, required=True, help="Local runner JSONL file"
+    )
+    parser.add_argument(
+        "--tanner-report", type=Path, required=True, help="Copied Tanner JSONL report"
+    )
     parser.add_argument("--run-id", required=True, help="Run ID to correlate")
     args = parser.parse_args()
 
     local_events = [
-        event for event in read_jsonl(args.results) if event.get("run_id") == args.run_id
+        event
+        for event in read_jsonl(args.results)
+        if event.get("run_id") == args.run_id
     ]
     if not local_events:
         raise SystemExit(f"No local events found for run_id={args.run_id}")
@@ -81,7 +89,9 @@ def main() -> int:
         if headers.get("x-lab-run-id") == args.run_id:
             tanner_events.append(event)
 
-    local_by_case = Counter(event.get("traffic_class", "unknown") for event in local_events)
+    local_by_case = Counter(
+        event.get("traffic_class", "unknown") for event in local_events
+    )
     tanner_detections = Counter(
         tanner_detection(event) or "unknown" for event in tanner_events
     )
@@ -95,16 +105,21 @@ def main() -> int:
 
     print("\nTanner event details:")
     for event in tanner_events:
-        print(json.dumps({
-            "timestamp": event.get("timestamp"),
-            "method": event.get("method"),
-            "path": event.get("path"),
-            "status": event.get("status"),
-            "peer": event.get("peer"),
-            "sensor_uuid": event.get("uuid"),
-            "session_uuid": tanner_session_uuid(event),
-            "detection": tanner_detection(event),
-        }, sort_keys=True))
+        print(
+            json.dumps(
+                {
+                    "timestamp": event.get("timestamp"),
+                    "method": event.get("method"),
+                    "path": event.get("path"),
+                    "status": event.get("status"),
+                    "peer": event.get("peer"),
+                    "sensor_uuid": event.get("uuid"),
+                    "session_uuid": tanner_session_uuid(event),
+                    "detection": tanner_detection(event),
+                },
+                sort_keys=True,
+            )
+        )
 
     return 0
 

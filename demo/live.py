@@ -10,7 +10,6 @@ from threading import Event
 from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 
-
 BODY_LIMIT = 256 * 1024
 PREVIEW_LIMIT = 512
 SEARCHES = ("invoice", "monthly statement", "office supplies")
@@ -19,35 +18,57 @@ SEARCHES = ("invoice", "monthly statement", "office supplies")
 def lab_origin(value: str) -> tuple[str, str, int | None]:
     url = urlsplit(value)
     if (
-        url.scheme not in {"http", "https"} or not url.hostname
-        or url.username is not None or url.password is not None
-        or url.path not in {"", "/"} or url.query or url.fragment
+        url.scheme not in {"http", "https"}
+        or not url.hostname
+        or url.username is not None
+        or url.password is not None
+        or url.path not in {"", "/"}
+        or url.query
+        or url.fragment
     ):
         raise ValueError("Configure a lab origin such as http://lab.example:80")
     return url.scheme, url.hostname, url.port
 
 
 def request_row(
-    origin: tuple[str, str, int | None], run_id: str, sequence: int, preview: bool,
-    on_sent=None, *, event=None,
+    origin: tuple[str, str, int | None],
+    run_id: str,
+    sequence: int,
+    preview: bool,
+    on_sent=None,
+    *,
+    event=None,
 ) -> dict:
     scheme, host, port = origin
     path = f"/nids-demo-{run_id}-{sequence}"
-    target = path + "?" + urlencode({"search": SEARCHES[(sequence - 1) % len(SEARCHES)]})
+    target = (
+        path + "?" + urlencode({"search": SEARCHES[(sequence - 1) % len(SEARCHES)]})
+    )
     method = "POST" if event else "GET"
     if event:
         target = "/"
-    connection_type = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+    connection_type = (
+        http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+    )
     connection = connection_type(host, port, timeout=3)
     timestamp = datetime.now(timezone.utc).isoformat()
     start = time.monotonic()
     response = {
-        "status": None, "content_type": None, "bytes_read": 0,
-        "truncated": False, "preview": None, "error": None,
+        "status": None,
+        "content_type": None,
+        "bytes_read": 0,
+        "truncated": False,
+        "preview": None,
+        "error": None,
     }
     request = {
-        "run_id": run_id, "source": "live-http", "sequence": sequence,
-        "timestamp": timestamp, "method": method, "path": path, "target": target,
+        "run_id": run_id,
+        "source": "live-http",
+        "sequence": sequence,
+        "timestamp": timestamp,
+        "method": method,
+        "path": path,
+        "target": target,
         "sent": False,
     }
     try:
@@ -71,12 +92,14 @@ def request_row(
             while response["bytes_read"] <= BODY_LIMIT:
                 if time.monotonic() >= deadline:
                     raise TimeoutError("Response body read timed out")
-                chunk = incoming.read1(min(8192, BODY_LIMIT + 1 - response["bytes_read"]))
+                chunk = incoming.read1(
+                    min(8192, BODY_LIMIT + 1 - response["bytes_read"])
+                )
                 if not chunk:
                     break
                 response["bytes_read"] += len(chunk)
                 if preview and len(sample) < PREVIEW_LIMIT:
-                    sample.extend(chunk[:PREVIEW_LIMIT - len(sample)])
+                    sample.extend(chunk[: PREVIEW_LIMIT - len(sample)])
             response["truncated"] = response["bytes_read"] > BODY_LIMIT
             response["bytes_read"] = min(response["bytes_read"], BODY_LIMIT)
             if preview and response["content_type"].startswith("text/"):
@@ -90,8 +113,16 @@ def request_row(
 
 
 def new_live_run(
-    target: str, count: int, interval: float, stop: Event, *, preview: bool = False,
-    on_sent=None, duration: float | None = None, run_id=None, events=None,
+    target: str,
+    count: int,
+    interval: float,
+    stop: Event,
+    *,
+    preview: bool = False,
+    on_sent=None,
+    duration: float | None = None,
+    run_id=None,
+    events=None,
 ) -> tuple[str, Iterator[dict]]:
     origin = lab_origin(target)
     if type(count) is not int or not 1 <= count <= 30:
@@ -111,7 +142,11 @@ def new_live_run(
                     break
             if stop.is_set():
                 break
-            if sequence > 1 and duration is not None and time.monotonic() - start >= duration:
+            if (
+                sequence > 1
+                and duration is not None
+                and time.monotonic() - start >= duration
+            ):
                 break
             event = events[sequence - 1] if events else None
             yield request_row(origin, run_id, sequence, preview, on_sent, event=event)

@@ -16,7 +16,7 @@ def decisions_for_paths(log: Path, paths: set[str]) -> dict[str, dict]:
     lines = data.split(b"\n")
     # The first line can start mid-record, and the final one may still be written.
     matches = {}
-    for line in lines[bool(start):-1]:
+    for line in lines[bool(start) : -1]:
         try:
             row = json.loads(line)
         except (ValueError, UnicodeError):
@@ -27,8 +27,13 @@ def decisions_for_paths(log: Path, paths: set[str]) -> dict[str, dict]:
         if not isinstance(event, dict) or event.get("method") != "GET":
             continue
         path = event.get("path")
-        if isinstance(path, str) and path in paths and row.get("action") in ("allow", "alert"):
+        if (
+            isinstance(path, str)
+            and path in paths
+            and row.get("action") in ("allow", "alert")
+        ):
             matches[path] = {
-                key: row.get(key) for key in ("action", "score", "classification", "findings")
+                key: row.get(key)
+                for key in ("action", "score", "classification", "findings")
             }
     return matches

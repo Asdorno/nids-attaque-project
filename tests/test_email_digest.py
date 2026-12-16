@@ -19,11 +19,15 @@ class DigestTests(unittest.TestCase):
             log.write_bytes(previous + partial)
             with patch("nids.alerting.email_digest.send") as send:
                 self.assertEqual(deliver(log, cursor, "", root, start_at_end=True), 0)
-                self.assertEqual(json.loads(cursor.read_text())["offset"], len(previous))
+                self.assertEqual(
+                    json.loads(cursor.read_text())["offset"], len(previous)
+                )
                 with log.open("ab") as output:
                     output.write(b'"allow"}\n')
                 self.assertEqual(deliver(log, cursor, "", root, start_at_end=True), 0)
-                self.assertEqual(json.loads(cursor.read_text())["offset"], log.stat().st_size)
+                self.assertEqual(
+                    json.loads(cursor.read_text())["offset"], log.stat().st_size
+                )
                 send.assert_not_called()
 
     def test_sends_only_alerts_and_resumes_after_success(self):
@@ -44,8 +48,13 @@ class DigestTests(unittest.TestCase):
             log, cursor = root / "events.jsonl", root / "cursor.json"
             log.write_text('{"action":"allow"}\n' + json.dumps(alert) + "\n")
             with (
-                patch("nids.alerting.email_digest.encrypt", return_value="ciphertext") as encrypt,
-                patch("nids.alerting.email_digest.send", side_effect=[OSError("offline"), None]) as send,
+                patch(
+                    "nids.alerting.email_digest.encrypt", return_value="ciphertext"
+                ) as encrypt,
+                patch(
+                    "nids.alerting.email_digest.send",
+                    side_effect=[OSError("offline"), None],
+                ) as send,
             ):
                 with self.assertRaises(OSError):
                     deliver(log, cursor, "fingerprint", root)
@@ -60,7 +69,10 @@ class DigestTests(unittest.TestCase):
                 self.assertNotIn("sample-secret", summary)
 
             tls_cursor = root / "tls-cursor.json"
-            with patch("nids.alerting.email_digest.encrypt") as encrypt, patch("nids.alerting.email_digest.send") as send:
+            with (
+                patch("nids.alerting.email_digest.encrypt") as encrypt,
+                patch("nids.alerting.email_digest.send") as send,
+            ):
                 self.assertEqual(deliver(log, tls_cursor, None, None, tls_only=True), 1)
                 encrypt.assert_not_called()
                 send.assert_called_once_with(summary, openpgp=False)
@@ -79,9 +91,14 @@ class DigestTests(unittest.TestCase):
                 "NIDS_SMTP_TLS": "starttls",
                 "NIDS_SMTP_PASSWORD_FILE": str(password_file),
             }
-            with patch.dict("os.environ", settings), patch("nids.alerting.email_digest.smtplib.SMTP") as smtp:
+            with (
+                patch.dict("os.environ", settings),
+                patch("nids.alerting.email_digest.smtplib.SMTP") as smtp,
+            ):
                 client = smtp.return_value
-                client.starttls.side_effect = smtplib.SMTPNotSupportedError("TLS unavailable")
+                client.starttls.side_effect = smtplib.SMTPNotSupportedError(
+                    "TLS unavailable"
+                )
                 with self.assertRaises(smtplib.SMTPNotSupportedError):
                     send(ciphertext)
                 client.login.assert_not_called()
@@ -94,21 +111,31 @@ class DigestTests(unittest.TestCase):
                 self.assertTrue(context.check_hostname)
                 self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
                 message = client.send_message.call_args.args[0]
-                self.assertEqual(client.method_calls, [
-                    call.starttls(context=context),
-                    call.login("test-user", "test-password"),
-                    call.send_message(message),
-                ])
-                attachment, = message.iter_attachments()
+                self.assertEqual(
+                    client.method_calls,
+                    [
+                        call.starttls(context=context),
+                        call.login("test-user", "test-password"),
+                        call.send_message(message),
+                    ],
+                )
+                (attachment,) = message.iter_attachments()
                 self.assertEqual(attachment.get_filename(), "nids-alerts.asc")
-                self.assertEqual(attachment.get_payload(decode=True), ciphertext.encode("ascii"))
+                self.assertEqual(
+                    attachment.get_payload(decode=True), ciphertext.encode("ascii")
+                )
                 self.assertNotIn("test-password", message.as_string())
 
-                (Path(directory) / "smtp-password").write_text("systemd-test-password\n")
-                with patch.dict("os.environ", {
-                    "CREDENTIALS_DIRECTORY": directory,
-                    "NIDS_SMTP_PASSWORD_FILE": "/unused",
-                }):
+                (Path(directory) / "smtp-password").write_text(
+                    "systemd-test-password\n"
+                )
+                with patch.dict(
+                    "os.environ",
+                    {
+                        "CREDENTIALS_DIRECTORY": directory,
+                        "NIDS_SMTP_PASSWORD_FILE": "/unused",
+                    },
+                ):
                     send("NIDS alerts in this batch: 1", openpgp=False)
                 client.login.assert_called_with("test-user", "systemd-test-password")
                 message = client.send_message.call_args.args[0]

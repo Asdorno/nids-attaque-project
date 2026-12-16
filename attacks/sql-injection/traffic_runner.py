@@ -11,9 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
-
 
 DEFAULT_SCENARIO_FILE = Path(__file__).with_name("scenarios.json")
 
@@ -54,6 +53,8 @@ def send_request(
     run_id: str,
     timeout: float,
 ) -> dict[str, Any]:
+    if urlsplit(url).scheme not in {"http", "https"}:
+        raise ValueError("The lab target must use HTTP or HTTPS")
     headers = {
         "User-Agent": "University-NIDS-Lab/1.0",
         "X-Lab-Participant": participant,
@@ -80,7 +81,8 @@ def send_request(
     }
 
     try:
-        with urlopen(request, timeout=timeout) as response:
+        # The URL scheme is checked above.
+        with urlopen(request, timeout=timeout) as response:  # nosec B310
             body = response.read()
             result["status_code"] = response.status
             result["response_size"] = len(body)
@@ -98,15 +100,23 @@ def send_request(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, help="Lab base URL, e.g. http://203.0.113.10")
-    parser.add_argument("--participant", default="unknown", help="Lab participant identifier")
+    parser.add_argument(
+        "--target", required=True, help="Lab base URL, e.g. http://203.0.113.10"
+    )
+    parser.add_argument(
+        "--participant", default="unknown", help="Lab participant identifier"
+    )
     parser.add_argument("--run-id", default=None, help="Experiment identifier")
     parser.add_argument("--scenario-file", type=Path, default=DEFAULT_SCENARIO_FILE)
     parser.add_argument("--output", type=Path, default=Path("results.jsonl"))
-    parser.add_argument("--class", dest="traffic_class", help="Run only one traffic class")
+    parser.add_argument(
+        "--class", dest="traffic_class", help="Run only one traffic class"
+    )
     parser.add_argument("--scenario-id", help="Run only one scenario ID")
     parser.add_argument("--timeout", type=float, default=10.0)
-    parser.add_argument("--dry-run", action="store_true", help="Print requests without sending them")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print requests without sending them"
+    )
     return parser.parse_args()
 
 
@@ -118,7 +128,10 @@ def main() -> int:
     selected = [
         scenario
         for scenario in scenarios
-        if (args.traffic_class is None or scenario["traffic_class"] == args.traffic_class)
+        if (
+            args.traffic_class is None
+            or scenario["traffic_class"] == args.traffic_class
+        )
         and (args.scenario_id is None or scenario["id"] == args.scenario_id)
     ]
 
@@ -138,7 +151,9 @@ def main() -> int:
 
             for attempt in range(1, repeat + 1):
                 if args.dry_run:
-                    print(f"DRY RUN [{scenario['traffic_class']}] {scenario['method']} {url}")
+                    print(
+                        f"DRY RUN [{scenario['traffic_class']}] {scenario['method']} {url}"
+                    )
                 else:
                     result = send_request(
                         url,

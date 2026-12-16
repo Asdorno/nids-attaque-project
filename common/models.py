@@ -50,4 +50,3 @@ class Decision:
     score: float
     classification: str
     findings: tuple[Finding, ...] = ()
-

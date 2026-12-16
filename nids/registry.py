@@ -4,7 +4,6 @@ from detectors.sql import SQLiDetector
 from detectors.ssh.demo import SyntheticSSHDetector
 from nids.pipeline import Detector
 
-
 DETECTORS = {"sqli": SQLiDetector, "ssh-demo": SyntheticSSHDetector}
 
 
