@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timezone
 
 from common.models import TrafficEvent
-from detectors.sqli import SQLiDetector
+from detectors.sql import SQLiDetector
 from nids.pipeline import evaluate
 
 

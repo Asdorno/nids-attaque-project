@@ -9,7 +9,7 @@ not for testing arbitrary systems.
 From the repository root:
 
 ```bash
-python3 attacks/traffic_runner.py \
+python3 attacks/sql-injection/traffic_runner.py \
   --target http://YOUR_TPOT_IP \
   --participant alice \
   --dry-run
@@ -20,7 +20,7 @@ python3 attacks/traffic_runner.py \
 Replace `YOUR_TPOT_IP` with the lab T-Pot address:
 
 ```bash
-python3 attacks/traffic_runner.py \
+python3 attacks/sql-injection/traffic_runner.py \
   --target http://YOUR_TPOT_IP \
   --participant alice \
   --run-id alice-baseline-001 \
@@ -44,7 +44,7 @@ only correlation metadata; a future NIDS must not trust them for detection.
 To run one isolated scenario:
 
 ```bash
-python3 attacks/traffic_runner.py \
+python3 attacks/sql-injection/traffic_runner.py \
   --target http://YOUR_TPOT_IP \
   --scenario-id sqli-shaped-multi-param \
   --participant alice \
@@ -89,7 +89,7 @@ scp -P 64295 root@YOUR_TPOT_IP:/tmp/codex-lab-001-tanner.jsonl .
 Run the local correlation tool:
 
 ```bash
-python3 attacks/correlate_run.py \
+python3 nids/evaluation/correlate_run.py \
   --results results/codex-lab-001.jsonl \
   --tanner-report codex-lab-001-tanner.jsonl \
   --run-id codex-lab-001
@@ -108,7 +108,7 @@ that classification.
 After copying a report locally:
 
 ```bash
-python3 -m nids.evaluate_tanner \
+python3 -m nids.evaluation.evaluate_tanner \
   --tanner-report results/codex-sqli-adapter-001-tanner.jsonl \
   --run-id codex-sqli-adapter-001
 ```
@@ -117,7 +117,7 @@ For a run produced by the current scenario file, include the local generator
 results to compare detector classifications with the experiment labels:
 
 ```bash
-python3 -m nids.evaluate_tanner \
+python3 -m nids.evaluation.evaluate_tanner \
   --tanner-report results/codex-sqli-multi-param-003-tanner.jsonl \
   --results results/codex-sqli-multi-param-003.jsonl \
   --run-id codex-sqli-multi-param-003
@@ -129,7 +129,7 @@ detector.
 To inspect the normalized shared events separately:
 
 ```bash
-python3 -m attacks.tanner_adapter \
+python3 -m nids.adapters.tanner \
   --input results/codex-sqli-adapter-001-tanner.jsonl \
   --output results/codex-sqli-adapter-001-events.jsonl
 ```

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Tanner report JSONL records into shared TrafficEvent records."""
+"""Translate Tanner JSONL records into shared TrafficEvent objects."""
 
 from __future__ import annotations
 

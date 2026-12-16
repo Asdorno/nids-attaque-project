@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import call, patch
 
-from nids.email_digest import deliver, send
+from nids.alerting.email_digest import deliver, send
 
 
 class DigestTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class DigestTests(unittest.TestCase):
             previous = b'{"action":"alert"}\n'
             partial = b'{"action":'
             log.write_bytes(previous + partial)
-            with patch("nids.email_digest.send") as send:
+            with patch("nids.alerting.email_digest.send") as send:
                 self.assertEqual(deliver(log, cursor, "", root, start_at_end=True), 0)
                 self.assertEqual(json.loads(cursor.read_text())["offset"], len(previous))
                 with log.open("ab") as output:
@@ -44,8 +44,8 @@ class DigestTests(unittest.TestCase):
             log, cursor = root / "events.jsonl", root / "cursor.json"
             log.write_text('{"action":"allow"}\n' + json.dumps(alert) + "\n")
             with (
-                patch("nids.email_digest.encrypt", return_value="ciphertext") as encrypt,
-                patch("nids.email_digest.send", side_effect=[OSError("offline"), None]) as send,
+                patch("nids.alerting.email_digest.encrypt", return_value="ciphertext") as encrypt,
+                patch("nids.alerting.email_digest.send", side_effect=[OSError("offline"), None]) as send,
             ):
                 with self.assertRaises(OSError):
                     deliver(log, cursor, "fingerprint", root)
@@ -60,7 +60,7 @@ class DigestTests(unittest.TestCase):
                 self.assertNotIn("sample-secret", summary)
 
             tls_cursor = root / "tls-cursor.json"
-            with patch("nids.email_digest.encrypt") as encrypt, patch("nids.email_digest.send") as send:
+            with patch("nids.alerting.email_digest.encrypt") as encrypt, patch("nids.alerting.email_digest.send") as send:
                 self.assertEqual(deliver(log, tls_cursor, None, None, tls_only=True), 1)
                 encrypt.assert_not_called()
                 send.assert_called_once_with(summary, openpgp=False)
@@ -79,7 +79,7 @@ class DigestTests(unittest.TestCase):
                 "NIDS_SMTP_TLS": "starttls",
                 "NIDS_SMTP_PASSWORD_FILE": str(password_file),
             }
-            with patch.dict("os.environ", settings), patch("nids.email_digest.smtplib.SMTP") as smtp:
+            with patch.dict("os.environ", settings), patch("nids.alerting.email_digest.smtplib.SMTP") as smtp:
                 client = smtp.return_value
                 client.starttls.side_effect = smtplib.SMTPNotSupportedError("TLS unavailable")
                 with self.assertRaises(smtplib.SMTPNotSupportedError):

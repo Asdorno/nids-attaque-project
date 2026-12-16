@@ -1,6 +1,6 @@
 # Detector modules
 
-Each file owns one threat family and implements the shared `Detector` interface from `nids.pipeline`.
+Each package owns one threat family and implements the shared `Detector` interface from `nids.pipeline`.
 
 Detector responsibilities:
 
@@ -16,5 +16,5 @@ Detector non-responsibilities:
 - blocking an IP by itself;
 - trusting lab labels such as `X-Lab-Case` as detection evidence.
 
-The first implementation should be `sqli.py`, followed by a test fixture containing both normal searches and SQL-injection-shaped requests.
+Start with [the SQLi package](sql/) and follow the [contribution guide](../docs/contributing-detector.md).
 

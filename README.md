@@ -15,14 +15,19 @@ Collaborative university project for generating controlled lab traffic and detec
 ## Project structure
 
 ```text
-attacks/       Controlled, labelled traffic scenarios and runners
-common/        Shared event and result contracts
-config/        Detector thresholds and runtime configuration
-detectors/     One detector module per threat family
-docs/          Experiment and architecture documentation
-nids/           Pipeline and decision engine
-results/       Local experiment evidence (JSONL)
-tests/         Shared and detector-specific tests
+attacks/                  Controlled lab inputs by threat family
+detectors/                Detection rules by threat family
+nids/                     Shared runtime and decision policy
+  adapters/               Scapy capture and Tanner log parsing
+  alerting/               Email digest delivery
+  evaluation/             Offline correlation and scoring
+common/                   Shared event and finding models
+config/                   Example detector configuration
+demo/                     Local traffic console and synthetic event sender
+deploy/                   VPS setup and service definitions
+docs/                     Architecture and contribution guides
+results/                  Experiment output
+tests/                    Shared and detector-specific tests
 ```
 
 The intended data flow is:
@@ -35,17 +40,18 @@ traffic source -> capture/adapter -> normalized event -> detectors
 
 Detection and enforcement are deliberately separate. This project is alert-only: the NIDS reports suspicious traffic but never blocks, drops, or rate-limits packets.
 
-## Threat ownership
+## Threat folders
 
-| Threat family | Suggested module | Initial evidence |
+| Threat family | Lab inputs | Detector rules |
 |---|---|---|
-| Port discovery / Nmap | `detectors/port_scan.py` | connection attempts across ports and time window |
-| SSH attacks | `detectors/ssh.py` | SSH protocol events, failures, source and timing |
-| Brute force | `detectors/brute_force.py` | repeated authentication failures across services |
-| SQL injection-shaped HTTP traffic | `detectors/sqli.py` | normalized HTTP request structure |
-| DoS / DDoS indicators | `detectors/denial_of_service.py` | rate, concurrency, response degradation |
-| SYN analysis | `detectors/syn.py` | SYN/SYN-ACK/ACK or connection-state telemetry |
-| DNS / certificate anomalies | `detectors/dns_tls.py` | DNS answers and TLS certificate metadata |
+| Port discovery / Nmap | [port-scan](attacks/port-scan/) | [port_scan](detectors/port_scan/) |
+| SSH attacks | [ssh](attacks/ssh/) | [ssh](detectors/ssh/) |
+| DoS / DDoS | [dos-ddos](attacks/dos-ddos/) | [denial_of_service](detectors/denial_of_service/) |
+| Brute force | [brute-force](attacks/brute-force/) | [brute_force](detectors/brute_force/) |
+| SQL injection | [sql-injection](attacks/sql-injection/) | [sql](detectors/sql/) |
+| Worm propagation (deferred) | [worms](attacks/worms/) | [worms](detectors/worms/) |
+| TCP SYN analysis | [syn-analysis](attacks/syn-analysis/) | [syn](detectors/syn/) |
+| DNS hijacking / TLS certificate anomalies | [dns-tls](attacks/dns-tls/) | [dns_tls](detectors/dns_tls/) |
 
 Worm propagation is intentionally deferred. It requires a broader multi-host test environment and is not a good first detector for this project.
 
@@ -75,19 +81,19 @@ activated:
 ```bash
 python -m pip install -r requirements.txt
 git ls-files -z -- '*.py' | xargs -0 python -m py_compile
-python -m json.tool attacks/scenarios.json > /dev/null
+python -m json.tool attacks/sql-injection/scenarios.json > /dev/null
 python -c "import scapy"
 python -m unittest discover -s tests -v
 ```
 
 ## Current status
 
-- The HTTP traffic generator and Tanner correlation tools are in `attacks/`.
-- The shared NIDS contracts and pipeline skeleton are being introduced.
+- The local demo console sends benign HTTP requests and can submit labeled synthetic SQL alerts to Logstash. See the [demo setup](docs/contributing-detector.md#run-the-traffic-console) in the contributor guide.
+- The SQLi lab tools are in `attacks/sql-injection/`. Tanner correlation is in `nids/evaluation/`.
 - Scapy is the required packet-capture library; its adapter is in `nids/adapters/`.
 - `python -m nids.run_scapy_sqli` connects Scapy capture to the SQLi scorer.
 - `deploy/nids-scapy-alert.service` provides a narrowly scoped VPS service for live alert-only capture.
-- The SQL injection detector is not yet implemented.
+- The SQLi detector is implemented and its Kibana and email alert delivery have been verified in the lab. Other detector integrations are pending.
 - T-Pot is currently used as an observation target; traffic blocking is outside this project’s NIDS scope.
 
 See `docs/architecture.md` and `docs/contributing-detector.md` before adding a detector.

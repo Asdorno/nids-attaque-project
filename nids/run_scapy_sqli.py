@@ -10,7 +10,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 from pathlib import Path
 
-from detectors.sqli import SQLiDetector
+from detectors.sql import SQLiDetector
 from nids.adapters.scapy_http import _event_json, capture
 from nids.pipeline import evaluate
 

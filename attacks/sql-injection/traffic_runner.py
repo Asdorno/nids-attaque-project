@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run labelled, non-destructive HTTP traffic scenarios against the lab target."""
+"""Run labelled, non-destructive HTTP scenarios for the SQLi lab."""
 
 from __future__ import annotations
 

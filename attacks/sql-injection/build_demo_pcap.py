@@ -1,4 +1,4 @@
-"""Write an offline capture with ordinary searches and one inert alert fixture."""
+"""Write a synthetic offline capture for the SQLi detector demo."""
 
 import argparse
 from pathlib import Path

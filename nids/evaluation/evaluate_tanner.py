@@ -9,8 +9,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from attacks.tanner_adapter import read_jsonl, to_event
-from detectors.sqli import SQLiDetector
+from detectors.sql import SQLiDetector
+from nids.adapters.tanner import read_jsonl, to_event
 from nids.pipeline import evaluate
 
 

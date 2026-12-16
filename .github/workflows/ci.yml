@@ -28,7 +28,9 @@ jobs:
         run: git ls-files -z -- '*.py' | xargs -0 python -m py_compile
 
       - name: Validate scenario JSON
-        run: python -m json.tool attacks/scenarios.json > /dev/null
+        run: |
+          python -m json.tool attacks/sql-injection/scenarios.json > /dev/null
+          python -m json.tool demo/scenarios.json > /dev/null
 
   tests:
     name: Tests

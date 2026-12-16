@@ -1,0 +1,26 @@
+{
+  "sql": {
+    "label": "SQL injection detection — offline",
+    "source": "synthetic-http",
+    "protocol": "http",
+    "detectors": ["sqli"],
+    "default_count": 4,
+    "events": [
+      {"label": "Invoice search", "query": {"search": "invoice"}, "expected": "allow"},
+      {"label": "Search with an apostrophe", "query": {"search": "Select a customer's invoice"}, "expected": "allow"},
+      {"label": "Synthetic SQL injection indicators", "query": {"search": "Select a heading -- then click Next"}, "expected": "alert"},
+      {"label": "Monthly statement search", "query": {"search": "monthly statement"}, "expected": "allow"}
+    ]
+  },
+  "ssh": {
+    "label": "SSH authentication threshold — offline",
+    "source": "synthetic-ssh",
+    "protocol": "ssh",
+    "detectors": ["ssh-demo"],
+    "default_count": 5,
+    "expected_alert_index": 5,
+    "expectation_window_seconds": 30,
+    "presets": {"Below threshold": 4, "At threshold": 5, "Above threshold": 6},
+    "events": [{"metadata": {"authentication": "failure"}, "expected": "allow"}]
+  }
+}

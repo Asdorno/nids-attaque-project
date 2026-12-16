@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Correlate local generator results with copied Tanner JSONL events."""
+"""Correlate local generator results with Tanner JSONL events."""
 
 from __future__ import annotations
 

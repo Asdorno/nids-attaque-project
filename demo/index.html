@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NIDS demo console</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui; background: #10191e; color: #e7f1ef; }
+    main { max-width: 1120px; margin: auto; padding: 2rem 1rem; }
+    h1 { margin: 0 0 .4rem; font-size: clamp(2rem, 5vw, 3.2rem); }
+    h2 { margin-top: 0; font-size: 1.25rem; }
+    p { color: #b7c8ca; }
+    section { background: #18262d; border: 1px solid #39515a; border-radius: 12px; padding: 1.2rem; }
+    form, label { display: grid; gap: .55rem; }
+    form { gap: 1rem; }
+    fieldset { border: 0; margin: 0; padding: 0; }
+    legend { margin-bottom: .45rem; }
+    .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    label.toggle { display: inline-flex; align-items: center; margin-right: 1rem; }
+    input, button { font: inherit; padding: .5rem; border-radius: 6px; border: 1px solid #57717a; }
+    input[name=target] { width: min(100%, 22rem); box-sizing: border-box; }
+    input[type=number] { width: 7rem; }
+    button { background: #95e9cf; color: #101c20; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .48; cursor: default; }
+    small { color: #b7c8ca; }
+    .results { margin-top: 1rem; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th, td { padding: .65rem; border-bottom: 1px solid #39515a; vertical-align: top; }
+    td { overflow-wrap: anywhere; min-width: 65px; }
+    #error { color: #ffba9e; font-weight: 650; }
+    pre { white-space: pre-wrap; max-width: 45ch; }
+    [hidden] { display: none; }
+    textarea { box-sizing: border-box; width: 100%; padding: .5rem; resize: vertical; font: .9rem monospace; }
+  </style>
+  <script src="/console.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>NIDS traffic console</h1>
+  <section aria-label="Run setup">
+    <form id="run">
+      <fieldset id="setup">
+        <label>Lab target
+          <input name="target" placeholder="IP address or IP:port" spellcheck="false" autocomplete="off">
+        </label>
+      </fieldset>
+      <fieldset id="choices">
+        <legend>Scenarios</legend>
+        <div id="scenarios"></div>
+        <fieldset id="sql-options" hidden>
+          <legend>SQL categories</legend>
+          <div id="sql-types"></div>
+          <small id="intake-status"></small>
+        </fieldset>
+      </fieldset>
+      <div class="controls">
+        <label>Quantity per scenario <input name="count" type="number" value="3" min="1" max="30" required></label>
+        <label>Max. benign HTTP duration (s) <input name="duration" type="number" placeholder="Optional" min="1" max="900" step="any"></label>
+        <button id="start" disabled>Run</button>
+        <button type="button" id="stop" disabled>Stop</button>
+      </div>
+    </form>
+    <p id="error" role="alert"></p>
+  </section>
+  <section class="results">
+    <h2>Requests and responses</h2>
+    <p id="status" role="status">Idle</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Request</th><th>Response</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+  <section class="results" aria-labelledby="logs-heading">
+    <h2 id="logs-heading">Find logs in T-Pot</h2>
+    <ol>
+      <li>Open your T-Pot web portal, choose <strong>Kibana</strong>, then open <strong>Discover</strong> from Kibana’s menu.</li>
+      <li>Choose <strong>logstash-*</strong> and set the time range to <strong>Last hour</strong> for a recent run.</li>
+      <li>Paste the filter into the <strong>KQL</strong> search bar and press Enter.</li>
+    </ol>
+    <div class="controls">
+      <label>Show
+        <select id="log-scope">
+          <option value="all">All NIDS events</option>
+          <option value="alerts">NIDS alerts only</option>
+          <option value="run" disabled>This live run</option>
+        </select>
+      </label>
+      <button id="copy-filter" type="button">Copy filter</button>
+      <small id="copy-status" role="status"></small>
+    </div>
+    <label>KQL filter
+      <textarea id="log-filter" rows="3" readonly>nids_source:"university-nids"</textarea>
+    </label>
+    <small>“This live run” uses request paths and synthetic event IDs. Synthetic alerts go directly to Logstash.</small>
+  </section>
+</main>
+</body>
+</html>

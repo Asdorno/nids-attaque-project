@@ -1,7 +1,7 @@
 import unittest
 from datetime import timezone
 
-from attacks.tanner_adapter import to_event
+from nids.adapters.tanner import to_event
 
 
 class TannerAdapterTests(unittest.TestCase):

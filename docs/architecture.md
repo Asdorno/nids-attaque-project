@@ -10,6 +10,7 @@
 | Detector | Identify signals for one threat family and explain them |
 | Decision engine | Combine findings and apply alert thresholds |
 | Output | Write alerts and experiment metrics |
+| Email digest | Read new alert decisions from JSONL and submit a recap over SMTP TLS |
 
 The detector layer is deliberately independent of T-Pot. T-Pot is an observation target and source of evidence; it is not the shared application contract for every threat family.
 
@@ -30,6 +31,23 @@ python -m nids.run_scapy_sqli
     → existing T-Pot `logstash-*` index
     → Kibana
 ```
+
+The email digest reads the same local JSONL decisions from a saved cursor.
+`python -m nids.email_digest` is the service entry point for the implementation
+in `nids/alerting/`. The digest handles notifications independently of capture.
+
+## Code boundaries
+
+Each threat has a lab folder under `attacks/` and an importable detector
+package under `detectors/`. For example, `attacks/sql-injection/` builds the
+demo input, and `detectors/sql/` owns its scoring rules. The live runtime
+imports the detector and feeds it normalized events. It gets those events
+from Scapy, while offline evaluations can use the Tanner log adapter.
+
+Only the SQLi detector is currently wired into the live runner. For a new
+detector, first identify the telemetry it needs. Extend an adapter or add a
+protocol-specific adapter when the HTTP runner lacks those fields. Use the
+[contribution guide](contributing-detector.md) for the PR workflow.
 
 ## Why one repository and one pipeline?
 

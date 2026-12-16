@@ -73,7 +73,7 @@ If the log is replaced or truncated, review the cursor before resuming.
 For an offline demonstration, use a fresh directory and run:
 
 ```bash
-.venv/bin/python -m attacks.build_demo_pcap /tmp/nids-demo.pcap
+.venv/bin/python attacks/sql-injection/build_demo_pcap.py /tmp/nids-demo.pcap
 .venv/bin/python -m nids.run_scapy_sqli --pcap /tmp/nids-demo.pcap \
   --output /tmp/nids-demo.jsonl
 ```
@@ -132,7 +132,7 @@ using the same SMTP settings and credential as the scheduled service:
 
 ```bash
 demo_dir=$(mktemp -d)
-.venv/bin/python -m attacks.build_demo_pcap "$demo_dir/demo.pcap"
+.venv/bin/python attacks/sql-injection/build_demo_pcap.py "$demo_dir/demo.pcap"
 .venv/bin/python -m nids.run_scapy_sqli --pcap "$demo_dir/demo.pcap" \
   --output "$demo_dir/demo.jsonl"
 
@@ -158,3 +158,33 @@ systemctl list-timers nids-email-digest.timer
 sudo journalctl -u nids-email-digest.service -n 20 --no-pager
 ```
 
+### Verify the live alert path
+
+1. Check that the first timer run finishes and creates
+   `/var/lib/nids-email/cursor.json`. This establishes the starting point for
+   new alerts.
+2. From your client, send one benign search phrase that exercises the SQLi
+   heuristic. Replace the host with your T-Pot address:
+
+   ```bash
+   probe="nids-demo-$(date +%s)"
+   curl -sS -G --data-urlencode 'search=Select a heading -- then click Next' \
+     "http://YOUR_TPOT_HOST/$probe"
+   printf '%s\n' "$probe"
+   ```
+
+   The test path may return HTTP 404. Scapy inspects the incoming request
+   independently of the response.
+3. In Kibana Discover, select `logstash-*` and a time range that covers the
+   request. Replace `PROBE_ID` with the printed value:
+
+   ```text
+   nids_source:"university-nids" AND nids.action:"alert" AND nids.path.keyword:"/PROBE_ID"
+   ```
+
+   The expected score is `4.0`. The phrase is a known false positive used
+   to verify the notification path.
+4. After the next timer run, look for `Alerts emailed: 1` in the
+   digest service journal and confirm the matching recap arrived in the
+   inbox. If no other alerts occurred, the following run should log
+   `Alerts emailed: 0`.

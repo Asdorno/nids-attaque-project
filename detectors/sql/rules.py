@@ -1,4 +1,4 @@
-"""Explainable, conservative SQL-injection-shaped request scorer.
+"""Explainable SQL injection heuristic for normalized HTTP events.
 
 This detector is intentionally alert-only. It does not send requests, block
 clients, or claim that a database query was executed. It scores structural
