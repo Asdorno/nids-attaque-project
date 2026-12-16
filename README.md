@@ -69,22 +69,44 @@ Every detector contribution should include:
 
 Do not let individual detectors block traffic directly. They return findings; the central decision engine chooses `allow` or `alert`.
 
-## Continuous integration
+## Intégration continue
 
-GitHub Actions runs **Code quality** and **Tests** on pull requests and pushes
-to `main`, using Python 3.13. The quality job checks Python syntax and scenario
-JSON. The test job installs Scapy and runs the offline unit test suite.
+GitHub Actions runs the five jobs below on every pull request and push to
+`main`. The Python jobs use Python 3.13, pinned direct dependencies, and a
+pip download cache keyed by the requirements files.
 
-Run the same checks from the repository root with your virtual environment
-activated:
+| Job | What it checks |
+|---|---|
+| Lint and style | Ruff checks Python lint rules and formatting. Both scenario files must parse as JSON. |
+| Unit tests | Pytest runs the detector and pipeline tests, including benign and suspicious Scapy packets built in memory. |
+| Code security | Bandit fails on medium or high severity findings in the application code. |
+| Dependency audit | pip-audit checks the installed runtime and CI packages against known vulnerability advisories. |
+| Secret scanning | Gitleaks scans the full fetched Git history and redacts any matching values in its output. |
+
+The workflow runs no pentest scripts and captures no packets. The HTTP
+integration tests open loopback sockets and run locally.
+
+From a Python 3.13 virtual environment:
 
 ```bash
-python -m pip install -r requirements.txt
-git ls-files -z -- '*.py' | xargs -0 python -m py_compile
-python -m json.tool attacks/sql-injection/scenarios.json > /dev/null
-python -c "import scapy"
-python -m unittest discover -s tests -v
+python -m pip install -r requirements-ci.txt
+ruff check .
+ruff format --check .
+python -m pytest --ignore=tests/test_demo_web.py
+bandit -r attacks common demo detectors nids -ll
+python -m pip_audit --strict
+gitleaks git --redact=100 --log-opts=--all .
 ```
+
+Open a pull request for each change. Each teammate should author at least one
+PR and review another. The target rule for `main` requires one approving
+review, all five jobs above, and no bypass for direct pushes. Once the rule is
+active, verify it by attempting a direct push of a harmless test commit
+that contains no project changes.
+
+GitHub currently denies branch protection for this private personal repository
+under its current plan. Until the repository has access to branch rules, the
+team must follow the review and CI policy manually.
 
 ## Current status
 

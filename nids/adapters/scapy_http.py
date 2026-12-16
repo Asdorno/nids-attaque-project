@@ -68,7 +68,11 @@ def packet_to_event(packet: Any) -> TrafficEvent | None:
     """Convert one reassembled Scapy HTTP request packet, if present."""
 
     require_scapy()
-    if not packet.haslayer(HTTPRequest) or not packet.haslayer(IP) or not packet.haslayer(TCP):
+    if (
+        not packet.haslayer(HTTPRequest)
+        or not packet.haslayer(IP)
+        or not packet.haslayer(TCP)
+    ):
         return None
 
     request = packet[HTTPRequest]
@@ -82,7 +86,11 @@ def packet_to_event(packet: Any) -> TrafficEvent | None:
         body = _text(packet[Raw].load)
 
     packet_time = getattr(packet, "time", None)
-    timestamp = datetime.fromtimestamp(float(packet_time), timezone.utc) if packet_time else datetime.now(timezone.utc)
+    timestamp = (
+        datetime.fromtimestamp(float(packet_time), timezone.utc)
+        if packet_time
+        else datetime.now(timezone.utc)
+    )
     destination_ip, destination_port = _host_parts(headers)
 
     return TrafficEvent(
@@ -153,7 +161,9 @@ def main() -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--pcap", type=Path, help="Read an offline PCAP")
     source.add_argument("--interface", help="Capture live traffic on an interface")
-    parser.add_argument("--filter", default="tcp port 80", help="BPF filter for live capture")
+    parser.add_argument(
+        "--filter", default="tcp port 80", help="BPF filter for live capture"
+    )
     parser.add_argument("--count", type=int, default=0)
     parser.add_argument("--timeout", type=int)
     args = parser.parse_args()
@@ -171,4 +181,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

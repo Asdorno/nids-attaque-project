@@ -21,7 +21,9 @@ def read_jsonl(path: Path) -> Iterable[dict[str, Any]]:
             try:
                 value = json.loads(line)
             except json.JSONDecodeError as error:
-                raise ValueError(f"Invalid JSON on line {line_number}: {error}") from error
+                raise ValueError(
+                    f"Invalid JSON on line {line_number}: {error}"
+                ) from error
             if not isinstance(value, dict):
                 raise ValueError(f"Expected an object on line {line_number}")
             yield value
@@ -81,30 +83,36 @@ def to_event(record: dict[str, Any]) -> TrafficEvent:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Tanner JSONL report")
-    parser.add_argument("--output", type=Path, required=True, help="Normalized JSONL output")
+    parser.add_argument(
+        "--output", type=Path, required=True, help="Normalized JSONL output"
+    )
     args = parser.parse_args()
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as output_file:
         for record in read_jsonl(args.input):
             event = to_event(record)
-            output_file.write(json.dumps({
-                "timestamp": event.timestamp.isoformat(),
-                "source_ip": event.source_ip,
-                "destination_ip": event.destination_ip,
-                "source_port": event.source_port,
-                "destination_port": event.destination_port,
-                "protocol": event.protocol,
-                "method": event.method,
-                "path": event.path,
-                "query": event.query,
-                "headers": event.headers,
-                "metadata": event.metadata,
-            }) + "\n")
+            output_file.write(
+                json.dumps(
+                    {
+                        "timestamp": event.timestamp.isoformat(),
+                        "source_ip": event.source_ip,
+                        "destination_ip": event.destination_ip,
+                        "source_port": event.source_port,
+                        "destination_port": event.destination_port,
+                        "protocol": event.protocol,
+                        "method": event.method,
+                        "path": event.path,
+                        "query": event.query,
+                        "headers": event.headers,
+                        "metadata": event.metadata,
+                    }
+                )
+                + "\n"
+            )
 
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

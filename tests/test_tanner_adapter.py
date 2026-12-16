@@ -6,15 +6,17 @@ from nids.adapters.tanner import to_event
 
 class TannerAdapterTests(unittest.TestCase):
     def test_converts_request_fields_and_decodes_query(self):
-        event = to_event({
-            "method": "get",
-            "path": "/?q=select&comment=--",
-            "headers": {"Host": "194.31.143.184:80", "X-Lab-Case": "sqli-shaped"},
-            "peer": {"ip": "192.0.2.10", "port": 49152},
-            "status": 200,
-            "uuid": "sensor-1",
-            "timestamp": "2026-11-24T07:39:59.262661",
-        })
+        event = to_event(
+            {
+                "method": "get",
+                "path": "/?q=select&comment=--",
+                "headers": {"Host": "194.31.143.184:80", "X-Lab-Case": "sqli-shaped"},
+                "peer": {"ip": "192.0.2.10", "port": 49152},
+                "status": 200,
+                "uuid": "sensor-1",
+                "timestamp": "2026-11-24T07:39:59.262661",
+            }
+        )
 
         self.assertEqual(event.method, "GET")
         self.assertEqual(event.path, "/")
@@ -30,4 +32,3 @@ class TannerAdapterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

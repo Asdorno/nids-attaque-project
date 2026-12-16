@@ -6,9 +6,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from urllib.error import URLError
-from urllib.request import Request, urlopen
 from pathlib import Path
+from urllib.error import URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 from detectors.sql import SQLiDetector
 from nids.adapters.scapy_http import _event_json, capture
@@ -28,9 +29,13 @@ def send_to_logstash(url: str, result: dict) -> None:
             "classification": result["classification"],
             "score": result["score"],
             "detectors": [finding["detector"] for finding in result["findings"]],
-            "reasons": sorted({
-                reason for finding in result["findings"] for reason in finding["reasons"]
-            }),
+            "reasons": sorted(
+                {
+                    reason
+                    for finding in result["findings"]
+                    for reason in finding["reasons"]
+                }
+            ),
             "capture_timestamp": event["timestamp"],
             "source_ip": event["source_ip"],
             "destination_ip": event["destination_ip"],
@@ -46,7 +51,9 @@ def send_to_logstash(url: str, result: dict) -> None:
         method="POST",
     )
     try:
-        with urlopen(request, timeout=5) as response:
+        if urlsplit(url).scheme not in {"http", "https"}:
+            raise RuntimeError("The Logstash endpoint must use HTTP or HTTPS")
+        with urlopen(request, timeout=5) as response:  # nosec B310
             if response.status >= 300:
                 raise RuntimeError(f"Logstash returned HTTP {response.status}")
     except (OSError, URLError, RuntimeError) as error:
@@ -115,4 +122,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

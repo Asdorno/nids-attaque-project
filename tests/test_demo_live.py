@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
 
-from demo.live import BODY_LIMIT, PREVIEW_LIMIT, new_live_run
 from demo.evidence import decisions_for_paths
+from demo.live import BODY_LIMIT, PREVIEW_LIMIT, new_live_run
 
 
 class LiveDemoTests(unittest.TestCase):
@@ -25,7 +25,8 @@ class LiveDemoTests(unittest.TestCase):
             stop.set()
             self.assertEqual(list(rows), [])
             connection.request.assert_called_once_with(
-                "GET", f"/nids-demo-{run_id}-1?search=invoice",
+                "GET",
+                f"/nids-demo-{run_id}-1?search=invoice",
                 headers={"User-Agent": "University-NIDS-Demo/1.0"},
             )
         self.assertEqual(row["response"]["status"], 404)
@@ -37,7 +38,9 @@ class LiveDemoTests(unittest.TestCase):
     def test_transport_error_is_separate_from_http_failure(self):
         _, rows = new_live_run("http://demo.invalid", 1, 1, Event())
         with patch("demo.live.http.client.HTTPConnection") as connector:
-            connector.return_value.request.side_effect = http.client.RemoteDisconnected("Connection closed")
+            connector.return_value.request.side_effect = http.client.RemoteDisconnected(
+                "Connection closed"
+            )
             row = next(rows)
         self.assertIsNone(row["response"]["status"])
         self.assertIsNone(row["response"]["preview"])

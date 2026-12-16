@@ -1,2 +1,1 @@
 """Threat-family detector modules."""
-

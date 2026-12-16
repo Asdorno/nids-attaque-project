@@ -34,15 +34,21 @@ def summarize(alerts: list[dict]) -> str:
     for alert in alerts:
         event = alert["event"]
         findings = alert["findings"]
-        lines.append(json.dumps({
-            "timestamp": event["timestamp"],
-            "source_ip": event["source_ip"],
-            "destination_ip": event["destination_ip"],
-            "destination_port": event["destination_port"],
-            "score": alert["score"],
-            "detectors": sorted({item["detector"] for item in findings}),
-            "reasons": sorted({reason for item in findings for reason in item["reasons"]}),
-        }))
+        lines.append(
+            json.dumps(
+                {
+                    "timestamp": event["timestamp"],
+                    "source_ip": event["source_ip"],
+                    "destination_ip": event["destination_ip"],
+                    "destination_port": event["destination_port"],
+                    "score": alert["score"],
+                    "detectors": sorted({item["detector"] for item in findings}),
+                    "reasons": sorted(
+                        {reason for item in findings for reason in item["reasons"]}
+                    ),
+                }
+            )
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -51,11 +57,24 @@ def encrypt(summary: str, fingerprint: str, keyring: Path) -> str:
         raise ValueError("Use the full, verified OpenPGP recipient fingerprint")
     return subprocess.run(
         [
-            "gpg", "--no-options", "--homedir", str(keyring),
-            "--batch", "--no-tty", "--trust-model", "always",
-            "--armor", "--recipient", fingerprint, "--encrypt",
+            "gpg",
+            "--no-options",
+            "--homedir",
+            str(keyring),
+            "--batch",
+            "--no-tty",
+            "--trust-model",
+            "always",
+            "--armor",
+            "--recipient",
+            fingerprint,
+            "--encrypt",
         ],
-        input=summary, text=True, capture_output=True, check=True, timeout=15,
+        input=summary,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=15,
     ).stdout
 
 
@@ -67,7 +86,9 @@ def send(content: str, *, openpgp: bool = True) -> None:
     if openpgp:
         message.set_content("The OpenPGP-encrypted alert digest is attached.")
         message.add_attachment(
-            content.encode("ascii"), maintype="application", subtype="octet-stream",
+            content.encode("ascii"),
+            maintype="application",
+            subtype="octet-stream",
             filename="nids-alerts.asc",
         )
     else:
@@ -87,7 +108,8 @@ def send(content: str, *, openpgp: bool = True) -> None:
             client.starttls(context=context)
         credential_directory = os.environ.get("CREDENTIALS_DIRECTORY")
         password_file = (
-            Path(credential_directory) / "smtp-password" if credential_directory
+            Path(credential_directory) / "smtp-password"
+            if credential_directory
             else Path(os.environ["NIDS_SMTP_PASSWORD_FILE"])
         )
         password = password_file.read_text(encoding="utf-8").rstrip("\r\n")
@@ -96,8 +118,13 @@ def send(content: str, *, openpgp: bool = True) -> None:
 
 
 def deliver(
-    log_path: Path, cursor_path: Path, fingerprint: str | None, keyring: Path | None,
-    *, start_at_end: bool = False, tls_only: bool = False,
+    log_path: Path,
+    cursor_path: Path,
+    fingerprint: str | None,
+    keyring: Path | None,
+    *,
+    start_at_end: bool = False,
+    tls_only: bool = False,
 ) -> int:
     # One digest process may own this cursor at a time.
     with cursor_path.with_suffix(cursor_path.suffix + ".lock").open("a") as lock:
@@ -121,8 +148,13 @@ def deliver(
                 alerts = []
             elif cursor_path.exists():
                 cursor = json.loads(cursor_path.read_text(encoding="utf-8"))
-                if cursor["identity"] != identity or not 0 <= cursor["offset"] <= stat.st_size:
-                    raise ValueError("Decision log changed or was truncated. Review the cursor before retrying.")
+                if (
+                    cursor["identity"] != identity
+                    or not 0 <= cursor["offset"] <= stat.st_size
+                ):
+                    raise ValueError(
+                        "Decision log changed or was truncated. Review the cursor before retrying."
+                    )
                 log.seek(cursor["offset"])
             if not initialize_at_end:
                 start = log.tell()
@@ -134,11 +166,16 @@ def deliver(
                 send(summary, openpgp=False)
             else:
                 if not fingerprint or keyring is None:
-                    raise ValueError("OpenPGP delivery requires a fingerprint and keyring")
+                    raise ValueError(
+                        "OpenPGP delivery requires a fingerprint and keyring"
+                    )
                 send(encrypt(summary, fingerprint, keyring))
         if initialize_at_end or end != start:
             with NamedTemporaryFile(
-                mode="w", encoding="utf-8", dir=cursor_path.parent, delete=False,
+                mode="w",
+                encoding="utf-8",
+                dir=cursor_path.parent,
+                delete=False,
             ) as output:
                 temporary = Path(output.name)
                 try:
@@ -155,10 +192,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log", required=True, type=Path)
     parser.add_argument("--cursor", required=True, type=Path)
-    parser.add_argument("--recipient-fingerprint", default=os.environ.get("NIDS_OPENPGP_FINGERPRINT"))
-    parser.add_argument("--gpg-home", type=Path, default=os.environ.get("NIDS_GPG_HOME"))
     parser.add_argument(
-        "--start-at-end", action="store_true",
+        "--recipient-fingerprint", default=os.environ.get("NIDS_OPENPGP_FINGERPRINT")
+    )
+    parser.add_argument(
+        "--gpg-home", type=Path, default=os.environ.get("NIDS_GPG_HOME")
+    )
+    parser.add_argument(
+        "--start-at-end",
+        action="store_true",
         help="On first run, start after the last complete decision",
     )
     args = parser.parse_args()
@@ -169,13 +211,22 @@ def main() -> None:
         parser.error("OpenPGP delivery requires a fingerprint and keyring")
     try:
         count = deliver(
-            args.log, args.cursor, args.recipient_fingerprint, args.gpg_home,
-            start_at_end=args.start_at_end, tls_only=protection == "tls-only",
+            args.log,
+            args.cursor,
+            args.recipient_fingerprint,
+            args.gpg_home,
+            start_at_end=args.start_at_end,
+            tls_only=protection == "tls-only",
         )
     except subprocess.CalledProcessError:
-        parser.exit(1, "NIDS digest failed: GPG could not encrypt for the configured recipient\n")
+        parser.exit(
+            1,
+            "NIDS digest failed: GPG could not encrypt for the configured recipient\n",
+        )
     except smtplib.SMTPException as error:
-        parser.exit(1, f"NIDS digest failed during SMTP submission ({type(error).__name__})\n")
+        parser.exit(
+            1, f"NIDS digest failed during SMTP submission ({type(error).__name__})\n"
+        )
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"NIDS digest failed: {error}\n")
     print(f"Alerts emailed: {count}")

@@ -22,5 +22,7 @@ class SyntheticSSHDetector(Detector):
             failures.popleft()
         failures.append(event.timestamp)
         if len(failures) == 5:
-            return Finding(self.name, 4, "suspicious", 1.0, ("five_failures_in_30_seconds",))
+            return Finding(
+                self.name, 4, "suspicious", 1.0, ("five_failures_in_30_seconds",)
+            )
         return None

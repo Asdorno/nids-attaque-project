@@ -15,7 +15,6 @@ from urllib.parse import unquote
 from common.models import Finding, TrafficEvent
 from nids.pipeline import Detector
 
-
 SQL_KEYWORD_RE = re.compile(
     r"\b(?:select|union|where|insert|update|delete|drop|from|having)\b",
     re.IGNORECASE,
@@ -100,7 +99,10 @@ class SQLiDetector(Detector):
         score = sum(matched_rules.values())
         # Weak signals remain visible in findings and stay below the default
         # pipeline alert threshold even when several appear together.
-        if not {"keyword_plus_structure", "boolean_operator_after_quote"} & matched_rules.keys():
+        if (
+            not {"keyword_plus_structure", "boolean_operator_after_quote"}
+            & matched_rules.keys()
+        ):
             score = min(score, 1.0)
 
         classification = (
@@ -116,4 +118,3 @@ class SQLiDetector(Detector):
             reasons=tuple(sorted(matched_rules)),
             metadata={"matched_fields": matched_fields},
         )
-

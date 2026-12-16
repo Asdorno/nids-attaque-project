@@ -11,4 +11,3 @@ class ExampleDetector(Detector):
         # Keep detectors pure: inspect the event and return a finding.
         # Do not block traffic or make network calls here.
         return None
-
